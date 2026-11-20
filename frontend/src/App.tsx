@@ -15,6 +15,8 @@ import { OrderNewPage } from "@/pages/OrderNewPage";
 import { OrderDetailPage } from "@/pages/OrderDetailPage";
 import { ProductionPage } from "@/pages/ProductionPage";
 import { ProductivityPage } from "@/pages/ProductivityPage";
+import { ReportsPage } from "@/pages/ReportsPage";
+import { BackupPage } from "@/pages/BackupPage";
 
 export function App() {
   return (
@@ -88,6 +90,22 @@ export function App() {
               element={
                 <ProtectedRoute roles={["OWNER", "ADMIN"]}>
                   <ProductivityPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/laporan"
+              element={
+                <ProtectedRoute roles={["OWNER", "ADMIN"]}>
+                  <ReportsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/backup"
+              element={
+                <ProtectedRoute roles={["OWNER", "ADMIN"]}>
+                  <BackupPage />
                 </ProtectedRoute>
               }
             />

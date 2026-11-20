@@ -1,11 +1,23 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { gunzipSync } from "node:zlib";
 import { Prisma } from "../../backend/node_modules/@prisma/client/index.js";
 import { prisma } from "@/lib/prisma";
+import {
+  ensureMonthlyRoutineBackup,
+  getBackupRootDir,
+  removeBackupRecordAndFile,
+} from "@/lib/backup";
 
-describe("Integration: Transaksi Stok Anti-Minus (Sprint 2)", () => {
+describe("Integration: Transaksi Stok & Integritas Database", () => {
   const createdMaterialIds: string[] = [];
+  const createdBackupIds: string[] = [];
 
   afterAll(async () => {
+    for (const bid of createdBackupIds) {
+      await removeBackupRecordAndFile(bid);
+    }
     if (createdMaterialIds.length > 0) {
       await prisma.stockMovement.deleteMany({
         where: { materialId: { in: createdMaterialIds } },
@@ -68,5 +80,24 @@ describe("Integration: Transaksi Stok Anti-Minus (Sprint 2)", () => {
 
     const finalMat = await prisma.material.findUniqueOrThrow({ where: { id: mat.id } });
     expect(Number(finalMat.currentStock)).toBe(1);
+  });
+
+  it("Backup rutin bulanan membuat snapshot gzip seluruh tabel secara idempoten", async () => {
+    const first = await ensureMonthlyRoutineBackup(null);
+    if (first.created) {
+      createdBackupIds.push(first.backup.id);
+    }
+
+    const second = await ensureMonthlyRoutineBackup(null);
+    expect(second.created).toBe(false);
+    expect(second.backup.id).toBe(first.backup.id);
+
+    const gzBytes = await readFile(path.join(getBackupRootDir(), first.backup.fileName));
+    const parsed = JSON.parse(gunzipSync(gzBytes).toString("utf8")) as {
+      tables: { users: unknown[]; materials: unknown[]; orders: unknown[] };
+    };
+    expect(parsed.tables.users.length).toBeGreaterThan(0);
+    expect(parsed.tables.materials.length).toBeGreaterThan(0);
+    expect(parsed.tables.orders.length).toBeGreaterThan(0);
   });
 });

@@ -44,6 +44,11 @@ enum PaymentMethod {
   QRIS
 }
 
+enum BackupKind {
+  MANUAL
+  MONTHLY_AUTO
+}
+
 model User {
   id           String    @id @default(cuid())
   name         String
@@ -65,6 +70,8 @@ model User {
   assignedOthers      OrderAssignment[] @relation("AssignedByUser")
   productionLogs      ProductionLog[]
   payments            Payment[]
+  uploadedFiles       OrderFile[]
+  backups             BackupLog[]
 
   @@map("users")
 }
@@ -193,6 +200,7 @@ model Order {
   assignments    OrderAssignment[]
   productionLogs ProductionLog[]
   payments       Payment[]
+  files          OrderFile[]
 
   @@index([status, deadline])
   @@index([customerId])
@@ -278,4 +286,39 @@ model Payment {
 
   @@index([orderId, paidAt])
   @@map("payments")
+}
+
+model OrderFile {
+  id           String   @id @default(cuid())
+  orderId      String   @map("order_id")
+  fileName     String   @map("file_name")
+  storedPath   String   @map("stored_path")
+  mimeType     String   @map("mime_type")
+  fileSize     Int      @map("file_size")
+  uploadedById String   @map("uploaded_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  order      Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  uploadedBy User  @relation(fields: [uploadedById], references: [id])
+
+  @@index([orderId])
+  @@map("order_files")
+}
+
+model BackupLog {
+  id           String     @id @default(cuid())
+  fileName     String     @map("file_name")
+  storedPath   String     @map("stored_path")
+  periodKey    String     @map("period_key")
+  kind         BackupKind @default(MANUAL)
+  sizeBytes    Int        @map("size_bytes")
+  checksum     String
+  recordCounts Json       @map("record_counts")
+  createdById  String?    @map("created_by_id")
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  createdBy User? @relation(fields: [createdById], references: [id])
+
+  @@index([periodKey, kind])
+  @@map("backup_logs")
 }

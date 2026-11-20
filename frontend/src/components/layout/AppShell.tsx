@@ -6,17 +6,19 @@ import {
   Boxes,
   ClipboardList,
   Clock,
+  DatabaseBackup,
+  FileSpreadsheet,
   Hammer,
   LayoutDashboard,
   LogOut,
   Menu,
+  X,
+  Plus,
   PanelLeftClose,
   PanelLeftOpen,
-  Plus,
   Search,
-  UserCog,
   Users,
-  X,
+  UserCog,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type { RoleType } from "@/lib/utils/business-rules";
@@ -35,7 +37,7 @@ interface NavItem {
 const GROUP_LABELS: Record<0 | 1 | 2, string> = {
   0: "Operasional",
   1: "Gudang & klien",
-  2: "Produktivitas & tim",
+  2: "Laporan & tim",
 };
 
 const NAV_ITEMS: NavItem[] = [
@@ -47,6 +49,8 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/absensi", label: "Absensi", title: "Absensi", group: 2, icon: Clock, roles: ["OWNER", "ADMIN", "PRODUCTION"], mobilePrimary: true },
   { href: "/absensi/rekap", label: "Rekap absensi", title: "Rekap absensi", group: 2, icon: ClipboardList, roles: ["OWNER", "ADMIN"] },
   { href: "/produksi/produktivitas", label: "Produktivitas", title: "Produktivitas", group: 2, icon: BarChart3, roles: ["OWNER", "ADMIN"] },
+  { href: "/laporan", label: "Laporan", title: "Laporan", group: 2, icon: FileSpreadsheet, roles: ["OWNER", "ADMIN"] },
+  { href: "/backup", label: "Backup rutin", title: "Backup rutin", group: 2, icon: DatabaseBackup, roles: ["OWNER", "ADMIN"] },
   { href: "/karyawan", label: "Karyawan", title: "Karyawan", group: 2, icon: UserCog, roles: ["OWNER"] },
 ];
 
@@ -143,6 +147,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-page text-ink md:flex md:gap-4 md:p-4">
+      {/* Sidebar Card (240px expanded / 68px minimized) */}
       <aside
         className={cn(
           "hidden md:flex md:shrink-0 md:flex-col md:sticky md:top-4 md:h-[calc(100vh-2rem)] rounded-2xl border border-line bg-card shadow-[0_1px_2px_rgba(31,27,22,0.04)] p-3 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
@@ -186,7 +191,9 @@ export function AppShell() {
             return (
               <div
                 key={g}
-                className={cn(g > 0 && (collapsed ? "mt-3 pt-3 border-t border-line" : "mt-5"))}
+                className={cn(
+                  g > 0 && (collapsed ? "mt-3 pt-3 border-t border-line" : "mt-5")
+                )}
               >
                 {!collapsed ? (
                   <p className="px-2.5 mb-1.5 text-xs text-muted">{GROUP_LABELS[g]}</p>
@@ -265,6 +272,7 @@ export function AppShell() {
         </div>
       </aside>
 
+      {/* Main workspace panel */}
       <div className="min-w-0 flex-1 flex flex-col md:min-h-[calc(100vh-2rem)] md:rounded-2xl md:border md:border-line md:bg-card md:shadow-[0_1px_2px_rgba(31,27,22,0.04)]">
         <header className="sticky top-0 z-20 md:static flex items-center justify-between gap-3 border-b border-line bg-card/95 md:bg-transparent backdrop-blur-md md:backdrop-blur-none px-4 h-14 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -366,6 +374,7 @@ export function AppShell() {
         </main>
       </div>
 
+      {/* Mobile dock */}
       <nav
         aria-label="Navigasi bawah"
         className="fixed bottom-3 inset-x-3 z-30 flex md:hidden rounded-xl border border-line bg-card/95 backdrop-blur-md p-1 shadow-[0_8px_24px_rgba(31,27,22,0.08)]"
@@ -389,6 +398,7 @@ export function AppShell() {
         })}
       </nav>
 
+      {/* Mobile slide-over drawer for all role routes */}
       {mobileMenuOpen ? (
         <div className="fixed inset-0 z-40 md:hidden flex">
           <div

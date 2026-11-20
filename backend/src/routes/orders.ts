@@ -1,4 +1,8 @@
 import { Router } from "express";
+import multer from "multer";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import crypto from "node:crypto";
 import { OrderStatus, Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, type AuthedRequest } from "../lib/auth.js";
@@ -19,6 +23,25 @@ import {
   logOutputSchema,
   updateOrderItemsSchema,
 } from "../lib/validations/order.js";
+
+const MAX_BYTES = 10 * 1024 * 1024;
+const ALLOWED_EXT: Record<string, true> = {
+  ".png": true,
+  ".jpg": true,
+  ".jpeg": true,
+  ".webp": true,
+  ".pdf": true,
+  ".svg": true,
+  ".ai": true,
+  ".cdr": true,
+  ".psd": true,
+  ".zip": true,
+};
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_BYTES },
+});
 
 async function generateOrderCode(tx: Prisma.TransactionClient): Promise<string> {
   const { year } = getJakartaParts();
@@ -151,6 +174,10 @@ ordersRouter.get("/:id", requireAuth(), async (req: AuthedRequest, res) => {
         include: { receivedBy: { select: { id: true, name: true } } },
         orderBy: { paidAt: "desc" },
       },
+      files: {
+        include: { uploadedBy: { select: { id: true, name: true } } },
+        orderBy: { createdAt: "desc" },
+      },
     },
   });
 
@@ -213,6 +240,13 @@ ordersRouter.get("/:id", requireAuth(), async (req: AuthedRequest, res) => {
         note: p.note,
         paidAt: p.paidAt,
         receivedByName: p.receivedBy.name,
+      })),
+      files: order.files.map((f) => ({
+        id: f.id,
+        fileName: f.fileName,
+        fileSize: f.fileSize,
+        createdAt: f.createdAt,
+        uploadedByName: f.uploadedBy.name,
       })),
     },
   });
@@ -515,5 +549,101 @@ ordersRouter.post("/:id/payments", requireAuth(["OWNER", "ADMIN"]), async (req: 
     res.status(201).json({ ok: true, ...result, message: "Pembayaran berhasil dicatat." });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : "Gagal mencatat pembayaran." });
+  }
+});
+
+ordersRouter.post(
+  "/:id/files",
+  requireAuth(["OWNER", "ADMIN"]),
+  upload.single("file"),
+  async (req: AuthedRequest, res) => {
+    const orderId = String(req.params.id);
+    const order = await prisma.order.findUnique({ where: { id: orderId }, select: { id: true } });
+    if (!order) {
+      res.status(404).json({ error: "Pesanan tidak ditemukan" });
+      return;
+    }
+
+    const file = req.file;
+    if (!file) {
+      res.status(400).json({ error: "File wajib dipilih" });
+      return;
+    }
+
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (!ALLOWED_EXT[ext]) {
+      res.status(400).json({
+        error:
+          "Format file tidak didukung. Gunakan PNG, JPG, WEBP, PDF, SVG, AI, CDR, PSD, atau ZIP.",
+      });
+      return;
+    }
+
+    const uploadRoot = process.env.UPLOAD_DIR
+      ? path.resolve(process.env.UPLOAD_DIR)
+      : path.resolve(import.meta.dirname, "../../../uploads");
+    const orderDir = path.join(uploadRoot, orderId);
+    await mkdir(orderDir, { recursive: true });
+
+    const safeFileName = `${crypto.randomUUID()}${ext}`;
+    const storedAbs = path.join(orderDir, safeFileName);
+    const storedRel = path.join(orderId, safeFileName);
+    await writeFile(storedAbs, file.buffer);
+
+    const created = await prisma.orderFile.create({
+      data: {
+        orderId,
+        fileName: path.basename(file.originalname),
+        storedPath: storedRel,
+        mimeType: file.mimetype || "application/octet-stream",
+        fileSize: file.size,
+        uploadedById: req.user!.id,
+      },
+    });
+
+    res.status(201).json({ ok: true, file: created });
+  }
+);
+
+ordersRouter.get("/:id/files/:fileId", requireAuth(), async (req: AuthedRequest, res) => {
+  const user = req.user!;
+  const orderId = String(req.params.id);
+  const fileId = String(req.params.fileId);
+
+  const record = await prisma.orderFile.findFirst({ where: { id: fileId, orderId } });
+  if (!record) {
+    res.status(404).json({ error: "File tidak ditemukan" });
+    return;
+  }
+
+  if (user.role === "PRODUCTION") {
+    const assigned = await prisma.orderAssignment.findUnique({
+      where: { orderId_userId: { orderId, userId: user.id } },
+    });
+    if (!assigned) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+  }
+
+  const uploadRoot = process.env.UPLOAD_DIR
+    ? path.resolve(process.env.UPLOAD_DIR)
+    : path.resolve(import.meta.dirname, "../../../uploads");
+  const absPath = path.resolve(uploadRoot, record.storedPath);
+  if (!absPath.startsWith(uploadRoot + path.sep)) {
+    res.status(400).json({ error: "Invalid path" });
+    return;
+  }
+
+  try {
+    const data = await readFile(absPath);
+    res.setHeader("Content-Type", record.mimeType || "application/octet-stream");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${encodeURIComponent(record.fileName)}"`
+    );
+    res.send(data);
+  } catch {
+    res.status(404).json({ error: "File fisik tidak ditemukan" });
   }
 });

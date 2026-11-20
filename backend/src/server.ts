@@ -10,6 +10,7 @@ import { customersRouter } from "./routes/customers.js";
 import { materialsRouter } from "./routes/materials.js";
 import { ordersRouter } from "./routes/orders.js";
 import { reportsRouter } from "./routes/reports.js";
+import { backupRouter } from "./routes/backup.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -31,7 +32,7 @@ app.use(cookieParser());
 app.use(express.json({ limit: "2mb" }));
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, service: "nacova-backend", sprint: 3 });
+  res.json({ ok: true, service: "nacova-backend" });
 });
 
 app.use("/api/auth", authRouter);
@@ -41,6 +42,8 @@ app.use("/api/customers", customersRouter);
 app.use("/api/materials", materialsRouter);
 app.use("/api/orders", ordersRouter);
 app.use("/api/reports", reportsRouter);
+app.use("/api/backup", backupRouter);
+
 
 if (process.env.SERVE_FRONTEND === "true") {
   const frontendDist = path.resolve(
@@ -55,7 +58,6 @@ if (process.env.SERVE_FRONTEND === "true") {
     next();
   });
 }
-
 app.use(
   (
     err: Error,
@@ -69,5 +71,5 @@ app.use(
 );
 
 app.listen(PORT, () => {
-  console.log(`Nacova Backend API (Sprint 3) listening on http://127.0.0.1:${PORT}`);
+  console.log(`Nacova Backend API listening on http://127.0.0.1:${PORT}`);
 });

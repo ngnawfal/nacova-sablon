@@ -14,15 +14,15 @@
 | US-08 | Peringatan stok minimum | 5 | Should | Sprint 2 | 19–22 Nov 2026 | Done | AC PPT Slide 15: banner merah Dashboard |
 | US-09 | Stock opname | 3 | Should | Sprint 2 | 19–22 Nov 2026 | Done | BR-08 wajib `reason` |
 | US-10 | Izin/sakit karyawan | 2 | Should | Sprint 2 | 19–22 Nov 2026 | Done | IZIN / SAKIT / CUTI |
-| US-11 | Catat pesanan + item | 8 | Must | Sprint 3 | 23 Nov–6 Des 2026 | Done | BR-05 (`v0.3-sprint-3`) |
+| US-11 | Catat pesanan + item | 8 | Must | Sprint 3 | 23 Nov–6 Des 2026 | Done | BR-05 |
 | US-12 | Ubah status pesanan | 3 | Must | Sprint 3 | 23 Nov–6 Des 2026 | Done | BR-04 + log status |
 | US-13 | Tugaskan ke karyawan | 3 | Should | Sprint 3 | 23 Nov–6 Des 2026 | Done | `order_assignments` |
 | US-14 | Input output harian | 3 | Must | Sprint 3 | 23 Nov–6 Des 2026 | Done | BR-09 |
 | US-15 | DP & pelunasan | 3 | Must | Sprint 3 | 23 Nov–6 Des 2026 | Done | BR-06 |
 | US-16 | Produktivitas karyawan | 5 | Should | Sprint 3 | 23 Nov–6 Des 2026 | Done | Selaras PPT Slide 15 (Sprint 3) |
-| US-17 | Dashboard ringkasan penuh | 5 | Must | Sprint 4 | 7–20 Des 2026 | Sprint 4 | BR-10 + Recharts (branch `sprint-4`) |
-| US-18 | Laporan omzet & bahan | 5 | Should | Sprint 4 | 7–20 Des 2026 | Sprint 4 | `/laporan` |
-| US-19 | Export Excel/PDF | 3 | Could | Sprint 4 | 7–20 Des 2026 | Sprint 4 | ExcelJS + React-PDF |
-| US-20 | Upload file desain | 3 | Should | Sprint 4 | 7–20 Des 2026 | Sprint 4 | Lokal `./uploads` + NFR Backup Rutin |
+| US-17 | Dashboard ringkasan penuh | 5 | Must | Sprint 4 | 7–20 Des 2026 | Done | BR-10 + Recharts (`v1.0-sprint-4`) |
+| US-18 | Laporan omzet & bahan | 5 | Should | Sprint 4 | 7–20 Des 2026 | Done | `/laporan` |
+| US-19 | Export Excel/PDF | 3 | Could | Sprint 4 | 7–20 Des 2026 | Done | ExcelJS + React-PDF |
+| US-20 | Upload file desain | 3 | Should | Sprint 4 | 7–20 Des 2026 | Done | Lokal `./uploads` + NFR Backup Rutin |
 
-**Total:** 76 poin — **Done: 60 poin (Sprint 1–3)** · **Sisa: 16 poin (Sprint 4)**.
+**Total:** 76 poin — **Done: 76 / 76 poin (100% Rilis Final)**.

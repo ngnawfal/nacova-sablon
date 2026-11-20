@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Trash2, UserPlus } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { ArrowLeft, CheckCircle2, Download, FileUp, Trash2, UserPlus } from "lucide-react";
+import { apiFetch, apiUrl } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { canTransitionOrderStatus, type OrderStatusType } from "@/lib/utils/business-rules";
 import { formatDateTimeWIB, formatDateWIB, formatRupiah } from "@/lib/utils/format";
@@ -29,6 +29,7 @@ interface OrderDetail {
   statusLogs: Array<{ id: string; fromStatus: string | null; toStatus: string; note: string | null; createdAt: string; changedByName: string }>;
   assignments: Array<{ userId: string; name: string; role: string }>;
   payments: Array<{ id: string; amount: number; method: string; note: string | null; paidAt: string; receivedByName: string }>;
+  files: Array<{ id: string; fileName: string; fileSize: number; createdAt: string; uploadedByName: string }>;
 }
 
 export function OrderDetailPage() {
@@ -47,6 +48,8 @@ export function OrderDetailPage() {
   const [payAmount, setPayAmount] = React.useState("");
   const [payMethod, setPayMethod] = React.useState<"TUNAI" | "TRANSFER" | "QRIS">("TRANSFER");
   const [payNote, setPayNote] = React.useState("");
+  const [uploading, setUploading] = React.useState(false);
+  const fileRef = React.useRef<HTMLInputElement>(null);
 
   const load = React.useCallback(async () => {
     if (!id) return;
@@ -148,6 +151,32 @@ export function OrderDetailPage() {
     setPayAmount("");
     setPayNote("");
     await load();
+  }
+
+  async function handleFileUpload(e: React.SyntheticEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!order) return;
+    const file = fileRef.current?.files?.[0];
+    if (!file) {
+      setFeedback({ type: "error", text: "Pilih file desain terlebih dahulu." });
+      return;
+    }
+    setFeedback(null);
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await apiFetch<{ ok: boolean }>(`/api/orders/${order.id}/files`, { method: "POST", body: fd });
+      if (!res.ok) {
+        setFeedback({ type: "error", text: res.error });
+        return;
+      }
+      setFeedback({ type: "success", text: "File desain berhasil diunggah." });
+      if (fileRef.current) fileRef.current.value = "";
+      await load();
+    } finally {
+      setUploading(false);
+    }
   }
 
   return (
@@ -288,33 +317,64 @@ export function OrderDetailPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle>Penugasan Karyawan Produksi</CardTitle></CardHeader>
-          <CardContent className="space-y-3">
-            {canManage ? (
-              <form onSubmit={handleAssign} className="flex gap-2">
-                <Select value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
-                  {workers.map((w) => (<option key={w.id} value={w.id}>{w.name}</option>))}
-                </Select>
-                <Button type="submit" disabled={busy || !workerId}><UserPlus className="h-4 w-4" /> Tugaskan</Button>
-              </form>
-            ) : null}
-            <div className="space-y-2">
-              {order.assignments.length === 0 ? (
-                <p className="text-sm text-muted">Belum ada karyawan ditugaskan.</p>
-              ) : (
-                order.assignments.map((a) => (
-                  <div key={a.userId} className="flex items-center justify-between rounded-lg border border-line bg-soft/60 px-3 py-2 text-sm text-ink">
-                    <span>{a.name}</span>
-                    {canManage ? (
-                      <Button size="sm" variant="outline" onClick={() => handleUnassign(a.userId)}><Trash2 className="h-3.5 w-3.5 text-red-600" /></Button>
-                    ) : null}
-                  </div>
-                ))
-              )}
-            </div>
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          <Card>
+            <CardHeader><CardTitle>Penugasan Karyawan Produksi</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              {canManage ? (
+                <form onSubmit={handleAssign} className="flex gap-2">
+                  <Select value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
+                    {workers.map((w) => (<option key={w.id} value={w.id}>{w.name}</option>))}
+                  </Select>
+                  <Button type="submit" disabled={busy || !workerId}><UserPlus className="h-4 w-4" /> Tugaskan</Button>
+                </form>
+              ) : null}
+              <div className="space-y-2">
+                {order.assignments.length === 0 ? (
+                  <p className="text-sm text-muted">Belum ada karyawan ditugaskan.</p>
+                ) : (
+                  order.assignments.map((a) => (
+                    <div key={a.userId} className="flex items-center justify-between rounded-lg border border-line bg-soft/60 px-3 py-2 text-sm text-ink">
+                      <span>{a.name}</span>
+                      {canManage ? (
+                        <Button size="sm" variant="outline" onClick={() => handleUnassign(a.userId)}><Trash2 className="h-3.5 w-3.5 text-red-600" /></Button>
+                      ) : null}
+                    </div>
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>File Desain (US-20)</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              {canManage ? (
+                <form onSubmit={handleFileUpload} className="flex flex-wrap gap-2 items-center">
+                  <input ref={fileRef} type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.svg,.ai,.cdr,.psd,.zip" className="text-sm text-muted file:mr-3 file:rounded-lg file:border file:border-line file:bg-soft file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink" />
+                  <Button type="submit" variant="outline" disabled={uploading}><FileUp className="h-4 w-4" /> {uploading ? "Mengunggah..." : "Upload"}</Button>
+                </form>
+              ) : null}
+              <div className="divide-y divide-line text-sm">
+                {order.files.length === 0 ? (
+                  <p className="text-muted">Belum ada file desain terlampir.</p>
+                ) : (
+                  order.files.map((f) => (
+                    <div key={f.id} className="py-2 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-ink">{f.fileName}</p>
+                        <p className="font-mono text-xs text-muted">{Math.round(f.fileSize / 1024)} KB • {f.uploadedByName}</p>
+                      </div>
+                      <a href={apiUrl(`/api/orders/${order.id}/files/${f.id}`)} className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-soft">
+                        <Download className="h-3.5 w-3.5" /> Unduh
+                      </a>
+                    </div>
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       <Card>

@@ -1,19 +1,18 @@
 # Sprint Board
 
-**Sprint aktif:** 3 (Terjadwal · 2 minggu sesuai PPT)   **Tanggal:** 2026-11-23 s.d. 2026-12-06
-**Sprint Goal:** Pesanan bisa dicatat dari awal sampai diambil (item & total otomatis, alur status, penugasan, output harian, DP/pelunasan) serta produktivitas per karyawan terpantau (sesuai PPT Slide 15).
+**Sprint aktif:** 4 (Selesai Sprint 0–4 · Rilis Final)   **Tanggal:** 2026-12-07 s.d. 2026-12-20
+**Sprint Goal:** Pemilik punya dashboard ringkasan penuh, laporan bulanan + export Excel/PDF, upload file desain, dan backup rutin bulanan; sistem lolos UAT dan siap dipakai.
 
 | Story/Tugas | Role | Poin | Status | Catatan |
 |---|---|:-:|---|---|
-| Sprint 0–2 (US-01 s.d. US-10) | All | 35 | Done | Tag `v0.1-sprint-1` & `v0.2-sprint-2` |
-| US-11 Catat pesanan + item | Back-end / Front-end | 8 | Done | `/pesanan/baru` + BR-05 |
-| US-12 Ubah status pesanan | Back-end / Front-end | 3 | Done | Stepper + BR-04 + log |
-| US-13 Tugaskan ke karyawan | Back-end / Front-end | 3 | Done | Panel penugasan di `/pesanan/[id]` |
-| US-14 Input output harian | Back-end / Front-end | 3 | Done | `/produksi` + BR-09 |
-| US-15 DP & pelunasan | Back-end / Front-end | 3 | Done | Panel pembayaran + BR-06 |
-| US-16 Produktivitas karyawan | Back-end / Front-end | 5 | Done | `/produksi/produktivitas` (selaras PPT Slide 15) |
-| US-17 s.d. US-20 + Backup & UAT | All | 16 | To do | Terjadwal Sprint 4 (`7–20 Des 2026`, branch `sprint-4`) |
+| Sprint 0–3 (US-01 s.d. US-16) | All | 60 | Done | Tag `v0.1-sprint-1`, `v0.2-sprint-2`, `v0.3-sprint-3` |
+| US-17 Dashboard ringkasan penuh | Back-end / Front-end | 5 | Done | `/` KPI + Recharts + deadline + stok |
+| US-18 Laporan omzet & bahan | Back-end / Front-end | 5 | Done | `/laporan` |
+| US-19 Export Excel/PDF | Back-end | 3 | Done | `/api/reports/export/excel` & `/api/reports/export/pdf` |
+| US-20 Upload file desain | Back-end / Front-end | 3 | Done | `/api/orders/:id/files` |
+| NFR Backup All & Rutin Bulanan | Back-end / Front-end / QA | – | Done | `/backup` + `.json.gz` + SHA-256 + cron bulanan |
+| Regression test, UAT & Demo pemilik | QA / PO | – | Done | Unit `9/9`, Integration `2/2`, E2E desktop + mobile `360px` |
 
 Status: To do → Doing → Review → Done (Done hanya jika memenuhi Definition of Done).
 
-**Poin Done kumulatif:** 60 / 76    **Velocity sprint terakhir:** 25
+**Poin Done kumulatif:** 76 / 76    **Velocity sprint terakhir:** 16
