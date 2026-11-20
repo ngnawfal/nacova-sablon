@@ -1,4 +1,4 @@
-import { PrismaClient, Role, AttendanceStatus, StockMovementType } from "@prisma/client";
+import { PrismaClient, Role, OrderStatus, AttendanceStatus, PaymentMethod, StockMovementType } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
@@ -16,6 +16,7 @@ function jakartaDateOnly(daysAgo = 0): Date {
 async function main() {
   const defaultPassword = await bcrypt.hash("nacova123", 10);
 
+  // 1. Work Settings
   await prisma.workSetting.upsert({
     where: { id: "default" },
     update: {},
@@ -28,7 +29,8 @@ async function main() {
     },
   });
 
-  await prisma.user.upsert({
+  // 2. Demo Users (OWNER, ADMIN, PRODUCTION)
+  const owner = await prisma.user.upsert({
     where: { email: "owner@nacova.id" },
     update: {},
     create: {
@@ -80,42 +82,58 @@ async function main() {
     },
   });
 
+  // 3. Sample Customers
   const existingCustomers = await prisma.customer.count();
+  let cust1, cust2;
   if (existingCustomers === 0) {
-    await prisma.customer.createMany({
-      data: [
-        {
-          name: "Himpunan Mahasiswa Informatika",
-          phone: "081355501122",
-          company: "HMIF Universitas",
-          address: "Jl. Kampus Raya No. 12",
-          notes: "Langganan kaos panitia semesteran",
-        },
-        {
-          name: "Kopi Senja Nusantara",
-          phone: "082144409988",
-          company: "CV Senja Kopi",
-          address: "Jl. Sudirman No. 45",
-          notes: "Seragam barista & totebag",
-        },
-        {
-          name: "Komunitas Lari Pagi",
-          phone: "085711223344",
-          company: "RunClub ID",
-          address: "Jl. Taman Kota No. 8",
-        },
-      ],
+    cust1 = await prisma.customer.create({
+      data: {
+        name: "Himpunan Mahasiswa Informatika",
+        phone: "081355501122",
+        company: "HMIF Universitas",
+        address: "Jl. Kampus Raya No. 12",
+        notes: "Langganan kaos panitia semesteran",
+      },
     });
+    cust2 = await prisma.customer.create({
+      data: {
+        name: "Kopi Senja Nusantara",
+        phone: "082144409988",
+        company: "CV Senja Kopi",
+        address: "Jl. Sudirman No. 45",
+        notes: "Seragam barista & totebag",
+      },
+    });
+    await prisma.customer.create({
+      data: {
+        name: "Komunitas Lari Pagi",
+        phone: "085711223344",
+        company: "RunClub ID",
+        address: "Jl. Taman Kota No. 8",
+      },
+    });
+  } else {
+    const allCust = await prisma.customer.findMany({ take: 2 });
+    cust1 = allCust[0];
+    cust2 = allCust[1] ?? allCust[0];
   }
 
-  // Suppliers & Materials (including PPT Slide 15 AC: Tinta Putih 2 L, min 3 L)
+  // 4. Suppliers & Materials (including US-08 AC example: Tinta Putih 2 L, min 3 L)
   const existingMaterials = await prisma.material.count();
   if (existingMaterials === 0) {
     const sup1 = await prisma.supplier.create({
-      data: { name: "Toko Sablon Makmur", phone: "081900112233", address: "Pasar Tekstil Blok B" },
+      data: {
+        name: "Toko Sablon Makmur",
+        phone: "081900112233",
+        address: "Pasar Tekstil Blok B",
+      },
     });
     const sup2 = await prisma.supplier.create({
-      data: { name: "Grosir Kaos Polos Jaya", phone: "081800445566", address: "Kawasan Industri No. 3" },
+      data: {
+        name: "Grosir Kaos Polos Jaya",
+        phone: "081800445566",
+        address: "Kawasan Industri No. 3",
+      },
     });
 
     const mat1 = await prisma.material.create({
@@ -165,15 +183,56 @@ async function main() {
 
     await prisma.stockMovement.createMany({
       data: [
-        { materialId: mat1.id, type: StockMovementType.IN, qty: 5, beforeStock: 0, afterStock: 5, reason: "Stok awal gudang", createdById: admin.id },
-        { materialId: mat1.id, type: StockMovementType.OUT, qty: 3, beforeStock: 5, afterStock: 2, reason: "Pemakaian produksi batch mingguan", createdById: admin.id },
-        { materialId: mat2.id, type: StockMovementType.IN, qty: 8.5, beforeStock: 0, afterStock: 8.5, reason: "Stok awal gudang", createdById: admin.id },
-        { materialId: mat3.id, type: StockMovementType.IN, qty: 65, beforeStock: 0, afterStock: 65, reason: "Stok awal kaos polos", createdById: admin.id },
-        { materialId: mat4.id, type: StockMovementType.IN, qty: 0, beforeStock: 0, afterStock: 0, reason: "Stok awal kosong", createdById: admin.id },
+        {
+          materialId: mat1.id,
+          type: StockMovementType.IN,
+          qty: 5,
+          beforeStock: 0,
+          afterStock: 5,
+          reason: "Stok awal gudang",
+          createdById: admin.id,
+        },
+        {
+          materialId: mat1.id,
+          type: StockMovementType.OUT,
+          qty: 3,
+          beforeStock: 5,
+          afterStock: 2,
+          reason: "Pemakaian produksi batch mingguan",
+          createdById: admin.id,
+        },
+        {
+          materialId: mat2.id,
+          type: StockMovementType.IN,
+          qty: 8.5,
+          beforeStock: 0,
+          afterStock: 8.5,
+          reason: "Stok awal gudang",
+          createdById: admin.id,
+        },
+        {
+          materialId: mat3.id,
+          type: StockMovementType.IN,
+          qty: 65,
+          beforeStock: 0,
+          afterStock: 65,
+          reason: "Stok awal kaos polos",
+          createdById: admin.id,
+        },
+        {
+          materialId: mat4.id,
+          type: StockMovementType.IN,
+          qty: 0,
+          beforeStock: 0,
+          afterStock: 0,
+          reason: "Stok awal kosong",
+          createdById: admin.id,
+        },
       ],
     });
   }
 
+  // 5. Sample Attendance History (yesterday & 2 days ago)
   const d1 = jakartaDateOnly(1);
   const d2 = jakartaDateOnly(2);
   for (const [u, dt, st] of [
@@ -203,7 +262,102 @@ async function main() {
     });
   }
 
-  console.log("Seed Sprint 2 selesai: users, attendances, customers, suppliers, materials, stock_movements.");
+  // 6. Sample Orders (matching US-11 AC: 24x45000 + 12x50000 = 1680000)
+  const existingOrders = await prisma.order.count();
+  if (existingOrders === 0 && cust1 && cust2) {
+    const soonDeadline = new Date();
+    soonDeadline.setDate(soonDeadline.getDate() + 1);
+
+    const laterDeadline = new Date();
+    laterDeadline.setDate(laterDeadline.getDate() + 5);
+
+    const order1 = await prisma.order.create({
+      data: {
+        code: "NCV-2026-0001",
+        customerId: cust1.id,
+        status: OrderStatus.PROSES,
+        deadline: soonDeadline,
+        totalAmount: 1680000,
+        paidAmount: 800000,
+        notes: "Sablon Plastisol 3 warna depan belakang",
+        createdById: admin.id,
+        items: {
+          create: [
+            {
+              productName: "Kaos Panitia Combed 30s",
+              variant: "Hitam / L",
+              quantity: 24,
+              unitPrice: 45000,
+              subtotal: 1080000,
+            },
+            {
+              productName: "Kaos Panitia Combed 30s",
+              variant: "Hitam / XL",
+              quantity: 12,
+              unitPrice: 50000,
+              subtotal: 600000,
+            },
+          ],
+        },
+        statusLogs: {
+          create: [
+            { fromStatus: null, toStatus: OrderStatus.BARU, note: "Pesanan dibuat", changedById: admin.id },
+            { fromStatus: OrderStatus.BARU, toStatus: OrderStatus.DESAIN, note: "Mockup disetujui", changedById: admin.id },
+            { fromStatus: OrderStatus.DESAIN, toStatus: OrderStatus.PROSES, note: "Masuk meja sablon", changedById: admin.id },
+          ],
+        },
+        assignments: {
+          create: [
+            { userId: prod1.id, assignedById: admin.id },
+            { userId: prod2.id, assignedById: admin.id },
+          ],
+        },
+        productionLogs: {
+          create: [
+            { userId: prod1.id, qtyDone: 18, qtyReject: 1, note: "Selesai bagian depan batch 1" },
+          ],
+        },
+        payments: {
+          create: [
+            { amount: 800000, method: PaymentMethod.TRANSFER, note: "DP awal 50%", receivedById: admin.id },
+          ],
+        },
+      },
+    });
+
+    await prisma.order.create({
+      data: {
+        code: "NCV-2026-0002",
+        customerId: cust2.id,
+        status: OrderStatus.BARU,
+        deadline: laterDeadline,
+        totalAmount: 900000,
+        paidAmount: 0,
+        notes: "Apron barista logo bordir/sablon DTF",
+        createdById: owner.id,
+        items: {
+          create: [
+            {
+              productName: "Apron Barista Canvas",
+              variant: "Coklat Tua",
+              quantity: 15,
+              unitPrice: 60000,
+              subtotal: 900000,
+            },
+          ],
+        },
+        statusLogs: {
+          create: [
+            { fromStatus: null, toStatus: OrderStatus.BARU, note: "Pesanan baru masuk", changedById: owner.id },
+          ],
+        },
+      },
+    });
+
+    console.log("Seeded sample order:", order1.code);
+  }
+
+  console.log("Seed selesai: owner@nacova.id / admin@nacova.id / produksi@nacova.id (password: nacova123)");
 }
 
 main()
