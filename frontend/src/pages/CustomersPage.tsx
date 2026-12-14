@@ -16,6 +16,7 @@ interface CustomerRow {
   company: string | null;
   address: string | null;
   notes: string | null;
+  orderCount: number;
 }
 
 export function CustomersPage() {
@@ -175,16 +176,18 @@ export function CustomersPage() {
           <div className="space-y-3 md:hidden">
             {customers.map((c) => (
               <div key={c.id} className="rounded-xl border border-line bg-card p-4 space-y-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-ink truncate">{c.name}</p>
-                  <p className="font-mono text-xs text-muted">{c.phone}</p>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-ink truncate">{c.name}</p>
+                    <p className="font-mono text-xs text-muted">{c.phone}</p>
+                  </div>
+                  <span className="font-mono text-xs text-sec shrink-0">{c.orderCount} pesanan</span>
                 </div>
                 {c.company || c.address ? (
                   <p className="text-xs text-muted">
                     {[c.company, c.address].filter(Boolean).join(" • ")}
                   </p>
                 ) : null}
-                {c.notes ? <p className="text-xs text-sec">{c.notes}</p> : null}
                 <div className="flex justify-end gap-1.5 pt-1">
                   <Button size="sm" variant="outline" onClick={() => openEdit(c)}>
                     <Pencil className="h-3.5 w-3.5" /> Edit
@@ -198,39 +201,39 @@ export function CustomersPage() {
           </div>
           <div className="hidden md:block overflow-x-auto rounded-xl border border-line bg-card">
             <table className="w-full text-left text-sm tabular-nums">
-              <thead className="border-b border-line text-xs font-medium text-muted">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Nama</th>
-                  <th className="px-4 py-3 font-medium">Kontak</th>
-                  <th className="px-4 py-3 font-medium">Instansi / Alamat</th>
-                  <th className="px-4 py-3 font-medium">Catatan</th>
-                  <th className="px-4 py-3 text-right font-medium">Aksi</th>
+            <thead className="border-b border-line text-xs font-medium text-muted">
+              <tr>
+                <th className="px-4 py-3 font-medium">Nama</th>
+                <th className="px-4 py-3 font-medium">Kontak</th>
+                <th className="px-4 py-3 font-medium">Instansi / Alamat</th>
+                <th className="px-4 py-3 font-medium">Pesanan</th>
+                <th className="px-4 py-3 text-right font-medium">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {customers.map((c) => (
+                <tr key={c.id} className="hover:bg-soft/60">
+                  <td className="px-4 py-3 font-medium text-ink">{c.name}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-muted">{c.phone}</td>
+                  <td className="px-4 py-3 text-ink">
+                    <div>{c.company || "-"}</div>
+                    {c.address ? <div className="text-xs text-muted">{c.address}</div> : null}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-ink">{c.orderCount}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-1.5">
+                      <Button size="sm" variant="outline" onClick={() => openEdit(c)}>
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => handleDelete(c)} aria-label={`Hapus ${c.name}`}>
+                        <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                      </Button>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {customers.map((c) => (
-                  <tr key={c.id} className="hover:bg-soft/60">
-                    <td className="px-4 py-3 font-medium text-ink">{c.name}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted">{c.phone}</td>
-                    <td className="px-4 py-3 text-ink">
-                      <div>{c.company || "-"}</div>
-                      {c.address ? <div className="text-xs text-muted">{c.address}</div> : null}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-sec">{c.notes || "-"}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1.5">
-                        <Button size="sm" variant="outline" onClick={() => openEdit(c)}>
-                          <Pencil className="h-3.5 w-3.5" />
-                          Edit
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => handleDelete(c)} aria-label={`Hapus ${c.name}`}>
-                          <Trash2 className="h-3.5 w-3.5 text-red-600" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+              ))}
+            </tbody>
             </table>
           </div>
         </>

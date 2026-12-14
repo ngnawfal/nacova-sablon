@@ -20,6 +20,7 @@ customersRouter.get("/", requireAuth(["OWNER", "ADMIN"]), async (req, res) => {
           }
         : {}),
     },
+    include: { _count: { select: { orders: true } } },
     orderBy: { name: "asc" },
   });
 
@@ -31,6 +32,7 @@ customersRouter.get("/", requireAuth(["OWNER", "ADMIN"]), async (req, res) => {
       company: c.company,
       address: c.address,
       notes: c.notes,
+      orderCount: c._count.orders,
     })),
   });
 });

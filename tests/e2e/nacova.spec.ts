@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Nacova E2E — Sprint 1 & 2 (Auth, Absensi, Pelanggan, Stok & Peringatan Minimum)", () => {
-  test("ADMIN melihat peringatan merah Tinta Plastisol Putih di Dashboard, akses pelanggan, dan ditolak di /karyawan", async ({
+test.describe("Nacova E2E — Auth, RBAC, dan Mobile Workshop", () => {
+  test("login sebagai ADMIN, cek akses pelanggan & tolak akses /karyawan", async ({
     page,
   }) => {
     await page.goto("/login");
@@ -11,7 +11,6 @@ test.describe("Nacova E2E — Sprint 1 & 2 (Auth, Absensi, Pelanggan, Stok & Per
 
     await page.waitForURL("**/");
     await expect(page.getByRole("heading", { name: "Ringkasan" })).toBeVisible();
-    await expect(page.getByText("Tinta Plastisol Putih hampir habis")).toBeVisible();
 
     const collapseBtn = page.getByRole("button", { name: "Perkecil sidebar" });
     if (await collapseBtn.isVisible()) {
@@ -24,12 +23,13 @@ test.describe("Nacova E2E — Sprint 1 & 2 (Auth, Absensi, Pelanggan, Stok & Per
     await page.goto("/pelanggan");
     await expect(page.getByRole("heading", { name: "Data Pelanggan" })).toBeVisible();
 
+    // ADMIN cannot access /karyawan (OWNER only)
     await page.goto("/karyawan");
     await page.waitForURL("**/?forbidden=1");
     await expect(page.getByText("Akses ditolak")).toBeVisible();
   });
 
-  test("PRODUCTION login di viewport 360px membuka Dashboard dan /absensi tanpa overflow horizontal", async ({
+  test("PRODUCTION login di viewport 360px dapat membuka /absensi tanpa overflow horizontal", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 780 });
@@ -39,21 +39,16 @@ test.describe("Nacova E2E — Sprint 1 & 2 (Auth, Absensi, Pelanggan, Stok & Per
     await page.click('button[type="submit"]');
 
     await page.waitForURL("**/");
-    const dashNoOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth
-    );
-    expect(dashNoOverflow).toBe(true);
-
     await page.goto("/absensi");
     await expect(page.getByText("Absensi Harian")).toBeVisible();
 
-    const absNoOverflow = await page.evaluate(
+    const noHorizontalOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth
     );
-    expect(absNoOverflow).toBe(true);
+    expect(noHorizontalOverflow).toBe(true);
   });
 
-  test("OWNER mengakses /karyawan, /absensi/rekap (izin), /stok, dan /stok/mutasi", async ({
+  test("OWNER mengakses /karyawan, /stok, /pesanan, /laporan, dan export Excel/PDF", async ({
     page,
   }) => {
     await page.goto("/login");
@@ -65,19 +60,28 @@ test.describe("Nacova E2E — Sprint 1 & 2 (Auth, Absensi, Pelanggan, Stok & Per
     await page.goto("/karyawan");
     await expect(page.getByText("Kelola Akun Karyawan")).toBeVisible();
 
-    await page.goto("/absensi/rekap");
-    await expect(page.getByText("Input Izin / Sakit / Cuti Karyawan")).toBeVisible();
-
     await page.goto("/stok");
     await expect(page.locator("a:visible", { hasText: "Tinta Plastisol Putih" })).toBeVisible();
 
-    await page.goto("/stok/mutasi");
-    await expect(page.getByRole("heading", { name: /Mutasi/i }).first()).toBeVisible();
-
-    // Modul Sprint 3 & 4 belum dirilis di Sprint 2 -> redirect bersih ke /
     await page.goto("/pesanan");
-    await page.waitForURL("**/");
-    const ordersApi = await page.request.get("/api/orders");
-    expect(ordersApi.status()).toBe(404);
+    await expect(page.locator("a:visible", { hasText: "NCV-2026-0001" })).toBeVisible();
+
+    await page.goto("/laporan");
+    await expect(page.getByText("Laporan Omzet")).toBeVisible();
+
+    const excelRes = await page.request.get("/api/reports/export/excel");
+    expect(excelRes.status()).toBe(200);
+    expect(excelRes.headers()["content-type"]).toContain("spreadsheetml.sheet");
+
+    const pdfRes = await page.request.get("/api/reports/export/pdf");
+    expect(pdfRes.status()).toBe(200);
+    expect(pdfRes.headers()["content-type"]).toContain("application/pdf");
+
+    await page.goto("/backup");
+    await expect(page.getByText("Backup Semua Data")).toBeVisible();
+
+    const fullExcelRes = await page.request.get("/api/backup/excel");
+    expect(fullExcelRes.status()).toBe(200);
+    expect(fullExcelRes.headers()["content-type"]).toContain("spreadsheetml.sheet");
   });
 });

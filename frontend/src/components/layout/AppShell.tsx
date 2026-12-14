@@ -2,17 +2,23 @@ import * as React from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeftRight,
+  BarChart3,
   Boxes,
   ClipboardList,
   Clock,
+  DatabaseBackup,
+  FileSpreadsheet,
+  Hammer,
   LayoutDashboard,
   LogOut,
   Menu,
+  X,
+  Plus,
   PanelLeftClose,
   PanelLeftOpen,
-  UserCog,
+  Search,
   Users,
-  X,
+  UserCog,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type { RoleType } from "@/lib/utils/business-rules";
@@ -31,16 +37,21 @@ interface NavItem {
 const GROUP_LABELS: Record<0 | 1 | 2, string> = {
   0: "Operasional",
   1: "Gudang & klien",
-  2: "Tim",
+  2: "Laporan & tim",
 };
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Ringkasan", title: "Ringkasan", group: 0, icon: LayoutDashboard, roles: ["OWNER", "ADMIN", "PRODUCTION"], mobilePrimary: true },
-  { href: "/absensi", label: "Absensi", title: "Absensi", group: 0, icon: Clock, roles: ["OWNER", "ADMIN", "PRODUCTION"], mobilePrimary: true },
-  { href: "/absensi/rekap", label: "Rekap absensi", title: "Rekap absensi", group: 0, icon: ClipboardList, roles: ["OWNER", "ADMIN"] },
+  { href: "/pesanan", label: "Pesanan", title: "Pesanan", group: 0, icon: ClipboardList, roles: ["OWNER", "ADMIN"], mobilePrimary: true },
+  { href: "/produksi", label: "Produksi", title: "Produksi", group: 0, icon: Hammer, roles: ["OWNER", "ADMIN", "PRODUCTION"], mobilePrimary: true },
   { href: "/stok", label: "Stok bahan", title: "Stok bahan", group: 1, icon: Boxes, roles: ["OWNER", "ADMIN", "PRODUCTION"], mobilePrimary: true },
-  { href: "/pelanggan", label: "Pelanggan", title: "Pelanggan", group: 1, icon: Users, roles: ["OWNER", "ADMIN"], mobilePrimary: true },
-  { href: "/karyawan", label: "Karyawan", title: "Karyawan", group: 2, icon: UserCog, roles: ["OWNER"], mobilePrimary: true },
+  { href: "/pelanggan", label: "Pelanggan", title: "Pelanggan", group: 1, icon: Users, roles: ["OWNER", "ADMIN"] },
+  { href: "/absensi", label: "Absensi", title: "Absensi", group: 2, icon: Clock, roles: ["OWNER", "ADMIN", "PRODUCTION"], mobilePrimary: true },
+  { href: "/absensi/rekap", label: "Rekap absensi", title: "Rekap absensi", group: 2, icon: ClipboardList, roles: ["OWNER", "ADMIN"] },
+  { href: "/produksi/produktivitas", label: "Produktivitas", title: "Produktivitas", group: 2, icon: BarChart3, roles: ["OWNER", "ADMIN"] },
+  { href: "/laporan", label: "Laporan", title: "Laporan", group: 2, icon: FileSpreadsheet, roles: ["OWNER", "ADMIN"] },
+  { href: "/backup", label: "Backup rutin", title: "Backup rutin", group: 2, icon: DatabaseBackup, roles: ["OWNER", "ADMIN"] },
+  { href: "/karyawan", label: "Karyawan", title: "Karyawan", group: 2, icon: UserCog, roles: ["OWNER"] },
 ];
 
 const ROLE_LABEL: Record<RoleType, string> = {
@@ -52,6 +63,8 @@ const ROLE_LABEL: Record<RoleType, string> = {
 function pageTitle(pathname: string): string {
   const exact = NAV_ITEMS.find((i) => i.href === pathname);
   if (exact) return exact.title;
+  if (pathname === "/pesanan/baru") return "Pesanan baru";
+  if (pathname.startsWith("/pesanan/")) return "Detail pesanan";
   if (pathname === "/stok/mutasi") return "Mutasi stok";
   if (pathname.startsWith("/stok/")) return "Riwayat stok";
   return "Nacova";
@@ -61,6 +74,8 @@ export function AppShell() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const searchRef = React.useRef<HTMLInputElement>(null);
+  const [query, setQuery] = React.useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [collapsed, setCollapsed] = React.useState<boolean>(() => {
     try {
@@ -83,6 +98,17 @@ export function AppShell() {
   }
 
   React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  React.useEffect(() => {
     setMobileMenuOpen(false);
   }, [pathname]);
 
@@ -95,8 +121,15 @@ export function AppShell() {
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     if (href === "/absensi" && pathname.startsWith("/absensi/rekap")) return false;
+    if (href === "/produksi" && pathname.startsWith("/produksi/produktivitas")) return false;
     return pathname === href || pathname.startsWith(`${href}/`);
   };
+
+  function onSearch(e: React.SyntheticEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const q = query.trim();
+    navigate(q ? `/pesanan?q=${encodeURIComponent(q)}` : "/pesanan");
+  }
 
   async function handleLogout() {
     await logout();
@@ -114,6 +147,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-page text-ink md:flex md:gap-4 md:p-4">
+      {/* Sidebar Card (240px expanded / 68px minimized) */}
       <aside
         className={cn(
           "hidden md:flex md:shrink-0 md:flex-col md:sticky md:top-4 md:h-[calc(100vh-2rem)] rounded-2xl border border-line bg-card shadow-[0_1px_2px_rgba(31,27,22,0.04)] p-3 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
@@ -157,7 +191,9 @@ export function AppShell() {
             return (
               <div
                 key={g}
-                className={cn(g > 0 && (collapsed ? "mt-3 pt-3 border-t border-line" : "mt-5"))}
+                className={cn(
+                  g > 0 && (collapsed ? "mt-3 pt-3 border-t border-line" : "mt-5")
+                )}
               >
                 {!collapsed ? (
                   <p className="px-2.5 mb-1.5 text-xs text-muted">{GROUP_LABELS[g]}</p>
@@ -236,6 +272,7 @@ export function AppShell() {
         </div>
       </aside>
 
+      {/* Main workspace panel */}
       <div className="min-w-0 flex-1 flex flex-col md:min-h-[calc(100vh-2rem)] md:rounded-2xl md:border md:border-line md:bg-card md:shadow-[0_1px_2px_rgba(31,27,22,0.04)]">
         <header className="sticky top-0 z-20 md:static flex items-center justify-between gap-3 border-b border-line bg-card/95 md:bg-transparent backdrop-blur-md md:backdrop-blur-none px-4 h-14 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -250,6 +287,30 @@ export function AppShell() {
             <h1 className="text-sm font-medium text-sec truncate">{pageTitle(pathname)}</h1>
           </div>
           <div className="flex items-center gap-2">
+            {canManage && (pathname === "/" || pathname.startsWith("/pesanan")) ? (
+              <form onSubmit={onSearch} className="hidden sm:block">
+                <div className="flex items-center gap-2 rounded-lg border border-line bg-page px-3 h-9 w-60 lg:w-72">
+                  <Search strokeWidth={1.5} className="h-4 w-4 text-muted shrink-0" />
+                  <input
+                    ref={searchRef}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Cari pesanan"
+                    aria-label="Cari pesanan"
+                    className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+                  />
+                  <span className="flex items-center gap-1">
+                    <kbd className="rounded-[4px] border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted">
+                      Ctrl
+                    </kbd>
+                    <kbd className="rounded-[4px] border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted">
+                      K
+                    </kbd>
+                  </span>
+                </div>
+              </form>
+            ) : null}
+
             {!canManage && pathname !== "/absensi" ? (
               <Link
                 to="/absensi"
@@ -259,7 +320,16 @@ export function AppShell() {
                 <Clock strokeWidth={1.5} className="h-4 w-4" />
                 <span className="hidden sm:inline">Absen</span>
               </Link>
-            ) : canManage && (pathname === "/" || (pathname.startsWith("/stok") && pathname !== "/stok/mutasi")) ? (
+            ) : canManage && (pathname === "/" || pathname === "/pesanan") ? (
+              <Link
+                to="/pesanan/baru"
+                aria-label="Pesanan baru"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand w-9 sm:w-auto sm:px-3.5 h-9 text-sm font-medium text-card hover:bg-brand-hover transition-colors duration-150 shrink-0"
+              >
+                <Plus strokeWidth={1.5} className="h-4 w-4" />
+                <span className="hidden sm:inline">Pesanan baru</span>
+              </Link>
+            ) : canManage && pathname.startsWith("/stok") && pathname !== "/stok/mutasi" ? (
               <Link
                 to="/stok/mutasi"
                 aria-label="Mutasi stok"
@@ -276,6 +346,15 @@ export function AppShell() {
               >
                 <ClipboardList strokeWidth={1.5} className="h-4 w-4 text-muted" />
                 <span className="hidden sm:inline">Rekap</span>
+              </Link>
+            ) : canManage && pathname === "/produksi" ? (
+              <Link
+                to="/produksi/produktivitas"
+                aria-label="Produktivitas"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-card w-9 sm:w-auto sm:px-3.5 h-9 text-sm font-medium text-ink hover:bg-soft transition-colors duration-150 shrink-0"
+              >
+                <BarChart3 strokeWidth={1.5} className="h-4 w-4 text-muted" />
+                <span className="hidden sm:inline">Produktivitas</span>
               </Link>
             ) : null}
             <button
@@ -295,6 +374,7 @@ export function AppShell() {
         </main>
       </div>
 
+      {/* Mobile dock */}
       <nav
         aria-label="Navigasi bawah"
         className="fixed bottom-3 inset-x-3 z-30 flex md:hidden rounded-xl border border-line bg-card/95 backdrop-blur-md p-1 shadow-[0_8px_24px_rgba(31,27,22,0.08)]"
@@ -318,6 +398,7 @@ export function AppShell() {
         })}
       </nav>
 
+      {/* Mobile slide-over drawer for all role routes */}
       {mobileMenuOpen ? (
         <div className="fixed inset-0 z-40 md:hidden flex">
           <div

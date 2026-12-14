@@ -10,6 +10,13 @@ import { UsersPage } from "@/pages/UsersPage";
 import { StockPage } from "@/pages/StockPage";
 import { StockMutationPage } from "@/pages/StockMutationPage";
 import { StockDetailPage } from "@/pages/StockDetailPage";
+import { OrdersPage } from "@/pages/OrdersPage";
+import { OrderNewPage } from "@/pages/OrderNewPage";
+import { OrderDetailPage } from "@/pages/OrderDetailPage";
+import { ProductionPage } from "@/pages/ProductionPage";
+import { ProductivityPage } from "@/pages/ProductivityPage";
+import { ReportsPage } from "@/pages/ReportsPage";
+import { BackupPage } from "@/pages/BackupPage";
 
 export function App() {
   return (
@@ -60,6 +67,48 @@ export function App() {
               }
             />
             <Route path="/stok/:id" element={<StockDetailPage />} />
+            <Route
+              path="/pesanan"
+              element={
+                <ProtectedRoute roles={["OWNER", "ADMIN"]}>
+                  <OrdersPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/pesanan/baru"
+              element={
+                <ProtectedRoute roles={["OWNER", "ADMIN"]}>
+                  <OrderNewPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/pesanan/:id" element={<OrderDetailPage />} />
+            <Route path="/produksi" element={<ProductionPage />} />
+            <Route
+              path="/produksi/produktivitas"
+              element={
+                <ProtectedRoute roles={["OWNER", "ADMIN"]}>
+                  <ProductivityPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/laporan"
+              element={
+                <ProtectedRoute roles={["OWNER", "ADMIN"]}>
+                  <ReportsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/backup"
+              element={
+                <ProtectedRoute roles={["OWNER", "ADMIN"]}>
+                  <BackupPage />
+                </ProtectedRoute>
+              }
+            />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
